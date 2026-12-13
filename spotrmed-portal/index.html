@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>СпортМед Портал — Спортивное врачевание</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app">
+    <aside class="sidebar">
+      <div class="brand-card">
+        <div class="brand-logo">+</div>
+        <div>
+          <div class="brand-title">СпортМед</div>
+          <div class="brand-sub">Портал врача</div>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button
+          v-for="tab in tabs"
+          :key="tab.id"
+          :class="['nav-card', { active: activeTab === tab.id }]"
+          @click="activeTab = tab.id; selectedTopic = null"
+        >
+          <span class="nav-title">{{ tab.title }}</span>
+          <span class="nav-desc">{{ tab.desc }}</span>
+        </button>
+      </nav>
+
+      <div class="profile-card">
+        <div class="profile-role">Спортивный врач</div>
+        <div class="profile-name">Поспелов А. В.</div>
+      </div>
+    </aside>
+
+    <main class="content">
+      <!-- 1. Главная -->
+      <section v-if="activeTab === 'home'" class="panel">
+        <header class="panel-header">
+          <h1>Портал спортивного врачевания</h1>
+          <p>Система мониторинга функционального состояния спортсменов, ведения клинических кейсов и врачебных консилиумов.</p>
+        </header>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-num">{{ tasks.length }}</span>
+            <span class="stat-label">Активных кейсов в архиве</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-num">{{ athletes.length }}</span>
+            <span class="stat-label">Спортсменов на мониторинге</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-num">{{ topics.length }}</span>
+            <span class="stat-label">Открытых обсуждений</span>
+          </div>
+        </div>
+
+        <div class="hero-illustration">
+          <svg viewBox="0 0 360 180" width="320" height="160">
+            <circle cx="180" cy="90" r="78" fill="#e6f4ea" />
+            <rect x="115" y="55" width="55" height="75" rx="10" fill="#2e7d5b" />
+            <rect x="190" y="45" width="55" height="85" rx="10" fill="#1f5c42" />
+            <circle cx="142" cy="42" r="14" fill="#2e7d5b" />
+            <circle cx="217" cy="32" r="14" fill="#1f5c42" />
+            <path d="M90 130 H270" stroke="#1f5c42" stroke-width="4" stroke-linecap="round" />
+            <path d="M168 85 H182 M175 78 V92" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
+          </svg>
+          <p class="hero-caption">Выберите раздел в левом меню для работы с архивом задач, телеметрией или форумом специалистов.</p>
+        </div>
+      </section>
+
+      <!-- 2. Архив задач -->
+      <section v-if="activeTab === 'archive'" class="panel">
+        <header class="panel-header row-between">
+          <div>
+            <h1>Архив задач и клинических случаев</h1>
+            <p>Реестр протоколов реабилитации и углубленного медицинского обследования (УМО)</p>
+          </div>
+          <input v-model="searchQuery" type="text" class="search-input" placeholder="Поиск по спортсмену или диагнозу..." />
+        </header>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Раздел</th>
+                <th>Спортсмен</th>
+                <th>Задача / Протокол</th>
+                <th>Статус</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="task in filteredTasks" :key="task.id">
+                <td>#{{ task.id }}</td>
+                <td><span class="badge">{{ task.category }}</span></td>
+                <td>{{ task.athlete }}</td>
+                <td>{{ task.title }}</td>
+<td><span :class="['status', task.statusClass]">{{ task.status }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 3. Состояние системы / Телеметрия -->
+      <section v-if="activeTab === 'system'" class="panel">
+        <header class="panel-header">
+          <h1>Состояние системы и телеметрия</h1>
+          <p>Показатели функциональной готовности и биохимического контроля</p>
+        </header>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>№</th>
+                <th>Спортсмен</th>
+                <th>ЧСС покоя</th>
+                <th>ВСР (RMSSD)</th>
+                <th>Лактат (ммоль/л)</th>
+                <th>Допуск к нагрузкам</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(item, idx) in athletes" :key="item.name">
+                <td>{{ idx + 1 }}</td>
+                <td><strong>{{ item.name }}</strong></td>
+                <td>{{ item.hr }} уд/мин</td>
+                <td>{{ item.hrv }} мс</td>
+                <td>{{ item.lactate }}</td>
+                <td><span :class="['status', item.ok ? 'ok' : 'warn']">{{ item.ok ? 'Допущен' : 'Ограничение' }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 4. Форум врачей -->
+      <section v-if="activeTab === 'forum'" class="panel">
+        <template v-if="!selectedTopic">
+          <header class="panel-header">
+            <h1>Форум спортивных врачей</h1>
+            <p>Обсуждение протоколов восстановления и разбор сложных случаев</p>
+          </header>
+
+          <div class="forum-grid">
+            <article v-for="topic in topics" :key="topic.id" class="topic-card" @click="selectedTopic = topic">
+              <div class="topic-meta">{{ topic.date }} · Ответов: {{ topic.replies.length }}</div>
+              <h3>{{ topic.title }}</h3>
+              <p>{{ topic.preview }}</p>
+              <span class="topic-link">Открыть обсуждение →</span>
+            </article>
+          </div>
+        </template>
+
+        <!-- Просмотр ветки и ответов -->
+        <template v-else>
+          <button class="back-btn" @click="selectedTopic = null">← Назад к списку тем</button>
+          <div class="thread-box">
+            <div class="topic-meta">{{ selectedTopic.date }} · Автор: {{ selectedTopic.author }}</div>
+            <h2>{{ selectedTopic.title }}</h2>
+            <p class="thread-body">{{ selectedTopic.preview }}</p>
+          </div>
+
+          <div class="replies-list">
+            <div v-for="(rep, i) in selectedTopic.replies" :key="i" class="reply-card">
+              <div class="reply-head">
+                <strong>{{ rep.author }}</strong>
+                <span>{{ rep.time }}</span>
+              </div>
+              <p>{{ rep.text }}</p>
+            </div>
+          </div>
+
+          <form class="reply-form" @submit.prevent="addReply">
+            <textarea v-model="newReplyText" rows="3" placeholder="Напишите врачебное заключение или комментарий..." required></textarea>
+            <button type="submit" class="btn-primary">Отправить ответ</button>
+          </form>
+        </template>
+      </section>
+    </main>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
