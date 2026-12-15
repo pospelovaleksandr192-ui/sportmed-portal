@@ -1,453 +1,191 @@
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>СпортМед Портал — Спортивное врачевание</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app">
+    <aside class="sidebar">
+      <div class="brand-card">
+        <div class="brand-logo">+</div>
+        <div>
+          <div class="brand-title">СпортМед</div>
+          <div class="brand-sub">Портал врача</div>
+        </div>
+      </div>
 
-:root {
-  --bg-page: #f3f7f5;
-  --bg-panel: #ffffff;
-  --bg-sidebar: #e6f0eb;
-  --accent: #2e7d5b;
-  --accent-dark: #1f5c42;
-  --accent-soft: #eef6f1;
-  --text-main: #16221c;
-  --text-muted: #5c6e65;
-  --border: #d5e2db;
-  --ok-bg: #e3f5ec;
-  --ok-text: #1b6b43;
-  --warn-bg: #fff4e0;
-  --warn-text: #945c00;
-  --danger-bg: #fde8e8;
-  --danger-text: #9b1c1c;
-}
+      <nav class="nav-list">
+        <button
+          v-for="tab in tabs"
+          :key="tab.id"
+          :class="['nav-card', { active: activeTab === tab.id }]"
+          @click="activeTab = tab.id; selectedTopic = null"
+        >
+          <span class="nav-title">{{ tab.title }}</span>
+          <span class="nav-desc">{{ tab.desc }}</span>
+        </button>
+      </nav>
 
-body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-  background-color: var(--bg-page);
-  color: var(--text-main);
-  line-height: 1.5;
-}
+      <div class="profile-card">
+        <div class="profile-role">Спортивный врач</div>
+        <div class="profile-name">Поспелов А. В.</div>
+      </div>
+    </aside>
 
-#app {
-  display: flex;
-  min-height: 100vh;
-}
+    <main class="content">
+      <!-- 1. Главная -->
+      <section v-if="activeTab === 'home'" class="panel">
+        <header class="panel-header">
+          <h1>Портал спортивного врачевания</h1>
+          <p>Система мониторинга функционального состояния спортсменов, ведения клинических кейсов и врачебных консилиумов.</p>
+        </header>
 
-/* Боковое меню */
-.sidebar {
-  width: 280px;
-  min-width: 280px;
-  background-color: var(--bg-sidebar);
-  border-right: 1px solid var(--border);
-  padding: 20px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-num">{{ tasks.length }}</span>
+            <span class="stat-label">Активных кейсов в архиве</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-num">{{ athletes.length }}</span>
+            <span class="stat-label">Спортсменов на мониторинге</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-num">{{ topics.length }}</span>
+            <span class="stat-label">Открытых обсуждений</span>
+          </div>
+        </div>
 
-.brand-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background-color: var(--bg-panel);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 12px 14px;
-}
+        <div class="hero-illustration">
+          <svg viewBox="0 0 360 180" width="320" height="160">
+            <circle cx="180" cy="90" r="78" fill="#e6f4ea" />
+            <rect x="115" y="55" width="55" height="75" rx="10" fill="#2e7d5b" />
+            <rect x="190" y="45" width="55" height="85" rx="10" fill="#1f5c42" />
+            <circle cx="142" cy="42" r="14" fill="#2e7d5b" />
+            <circle cx="217" cy="32" r="14" fill="#1f5c42" />
+            <path d="M90 130 H270" stroke="#1f5c42" stroke-width="4" stroke-linecap="round" />
+            <path d="M168 85 H182 M175 78 V92" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
+          </svg>
+          <p class="hero-caption">Выберите раздел в левом меню для работы с архивом задач, телеметрией или форумом специалистов.</p>
+        </div>
+      </section>
 
-.brand-logo {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  background-color: var(--accent);
-  color: #ffffff;
-  font-size: 22px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
+      <!-- 2. Архив задач -->
+      <section v-if="activeTab === 'archive'" class="panel">
+        <header class="panel-header row-between">
+          <div>
+            <h1>Архив задач и клинических случаев</h1>
+            <p>Реестр протоколов реабилитации и углубленного медицинского обследования (УМО)</p>
+          </div>
+          <input v-model="searchQuery" type="text" class="search-input" placeholder="Поиск по спортсмену или диагнозу..." />
+        </header>
 
-.brand-title {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--accent-dark);
-}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Раздел</th>
+                <th>Спортсмен</th>
+                <th>Задача / Протокол</th>
+                <th>Статус</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="task in filteredTasks" :key="task.id">
+                <td>#{{ task.id }}</td>
+                <td><span class="badge">{{ task.category }}</span></td>
+                <td>{{ task.athlete }}</td>
+                <td>{{ task.title }}</td>
+<td><span :class="['status', task.statusClass]">{{ task.status }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
 
-.brand-sub {
-  font-size: 12px;
-  color: var(--text-muted);
-}
+      <!-- 3. Состояние системы / Телеметрия -->
+      <section v-if="activeTab === 'system'" class="panel">
+        <header class="panel-header">
+          <h1>Состояние системы и телеметрия</h1>
+          <p>Показатели функциональной готовности и биохимического контроля</p>
+        </header>
 
-.nav-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>№</th>
+                <th>Спортсмен</th>
+                <th>ЧСС покоя</th>
+                <th>ВСР (RMSSD)</th>
+                <th>Лактат (ммоль/л)</th>
+                <th>Допуск к нагрузкам</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(item, idx) in athletes" :key="item.name">
+                <td>{{ idx + 1 }}</td>
+                <td><strong>{{ item.name }}</strong></td>
+                <td>{{ item.hr }} уд/мин</td>
+                <td>{{ item.hrv }} мс</td>
+                <td>{{ item.lactate }}</td>
+                <td><span :class="['status', item.ok ? 'ok' : 'warn']">{{ item.ok ? 'Допущен' : 'Ограничение' }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
 
-.nav-card {
-  width: 100%;
-  text-align: left;
-  background-color: var(--accent);
-  color: #ffffff;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  padding: 11px 14px;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  transition: background-color 0.2s ease, transform 0.1s ease;
-}
+      <!-- 4. Форум врачей -->
+      <section v-if="activeTab === 'forum'" class="panel">
+        <template v-if="!selectedTopic">
+          <header class="panel-header">
+            <h1>Форум спортивных врачей</h1>
+            <p>Обсуждение протоколов восстановления и разбор сложных случаев</p>
+          </header>
 
-.nav-card:hover {
-  background-color: var(--accent-dark);
-}
+          <div class="forum-grid">
+            <article v-for="topic in topics" :key="topic.id" class="topic-card" @click="selectedTopic = topic">
+              <div class="topic-meta">{{ topic.date }} · Ответов: {{ topic.replies.length }}</div>
+              <h3>{{ topic.title }}</h3>
+              <p>{{ topic.preview }}</p>
+              <span class="topic-link">Открыть обсуждение →</span>
+            </article>
+          </div>
+        </template>
 
-.nav-card.active {
-  background-color: var(--accent-dark);
-  box-shadow: 0 3px 8px rgba(31, 92, 66, 0.28);
-}
+        <!-- Просмотр ветки и ответов -->
+        <template v-else>
+          <button class="back-btn" @click="selectedTopic = null">← Назад к списку тем</button>
+          <div class="thread-box">
+            <div class="topic-meta">{{ selectedTopic.date }} · Автор: {{ selectedTopic.author }}</div>
+            <h2>{{ selectedTopic.title }}</h2>
+            <p class="thread-body">{{ selectedTopic.preview }}</p>
+          </div>
 
-.nav-title {
-  font-size: 14px;
-  font-weight: 600;
-}
+          <div class="replies-list">
+            <div v-for="(rep, i) in selectedTopic.replies" :key="i" class="reply-card">
+              <div class="reply-head">
+                <strong>{{ rep.author }}</strong>
+                <span>{{ rep.time }}</span>
+              </div>
+              <p>{{ rep.text }}</p>
+            </div>
+          </div>
 
-.nav-desc {
-  font-size: 12px;
-  opacity: 0.9;
-}
+          <form class="reply-form" @submit.prevent="addReply">
+            <textarea v-model="newReplyText" rows="3" placeholder="Напишите врачебное заключение или комментарий..." required></textarea>
+            <button type="submit" class="btn-primary">Отправить ответ</button>
+          </form>
+        </template>
+      </section>
+    </main>
+  </div>
 
-.profile-card {
-  margin-top: auto;
-  background-color: var(--bg-panel);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 12px 14px;
-}
-
-.profile-role {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.profile-name {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-main);
-  margin-top: 2px;
-}
-
-/* Основной контент */
-.content {
-  flex: 1;
-  padding: 24px;
-  overflow-x: auto;
-}
-
-.panel {
-  background-color: var(--bg-panel);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 24px;
-}
-
-.panel-header {
-  margin-bottom: 20px;
-}
-
-.panel-header h1 {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--text-main);
-}
-
-.panel-header p {
-  font-size: 14px;
-  color: var(--text-muted);
-  margin-top: 4px;
-}
-
-.row-between {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 14px;
-}
-
-/* Карточки статистики на главной */
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 16px;
-  margin-top: 16px;
-}
-
-.stat-box {
-  background-color: var(--accent-soft);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.stat-num {
-  font-size: 28px;
-  font-weight: 700;
-  color: var(--accent-dark);
-  line-height: 1.1;
-}
-
-.stat-label {
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-.hero-illustration {
-  margin-top: 28px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 10px;
-}
-
-.hero-caption {
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-/* Поиск и таблицы */
-.search-input {
-  min-width: 260px;
-  padding: 10px 14px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  font-size: 14px;
-  color: var(--text-main);
-  background-color: #ffffff;
-}
-
-.search-input:focus {
-  outline: 2px solid rgba(46, 125, 91, 0.25);
-  border-color: var(--accent);
-}
-
-.table-wrap {
-  width: 100%;
-  overflow-x: auto;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-
-th,
-td {
-  padding: 12px 14px;
-  text-align: left;
-  border-bottom: 1px solid var(--border);
-}
-
-th {
-  background-color: var(--accent-soft);
-  color: var(--accent-dark);
-  font-weight: 600;
-}
-
-tr:last-child td {
-  border-bottom: none;
-}
-
-.badge {
-  display: inline-block;
-  padding: 3px 9px;
-  border-radius: 6px;
-  background-color: var(--accent-soft);
-  color: var(--accent-dark);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.status {
-  display: inline-block;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.status.ok {
-  background-color: var(--ok-bg);
-  color: var(--ok-text);
-}
-
-.status.warn {
-  background-color: var(--warn-bg);
-  color: var(--warn-text);
-}
-
-.status.danger {
-  background-color: var(--danger-bg);
-  color: var(--danger-text);
-}
-
-/* Форум врачей */
-.forum-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 16px;
-}
-
-.topic-card {
-  background-color: var(--bg-panel);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  cursor: pointer;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.topic-card:hover {
-  border-color: var(--accent);
-  box-shadow: 0 4px 12px rgba(31, 92, 66, 0.08);
-}
-
-.topic-meta {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.topic-card h3 {
-  font-size: 16px;
-  color: var(--text-main);
-}
-
-.topic-card p {
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-.topic-link {
-  margin-top: auto;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--accent-dark);
-}
-
-.back-btn {
-  background-color: var(--accent-soft);
-  color: var(--accent-dark);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 8px 14px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  margin-bottom: 16px;
-}
-
-.thread-box {
-  background-color: var(--accent-soft);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 18px;
-  margin-bottom: 18px;
-}
-
-.thread-box h2 {
-  font-size: 19px;
-  margin-top: 6px;
-}
-
-.thread-body {
-  margin-top: 8px;
-  font-size: 14px;
-}
-
-.replies-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 18px;
-}
-
-.reply-card {
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 14px;
-  background-color: #ffffff;
-}
-
-.reply-head {
-  display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-  margin-bottom: 6px;
-}
-
-.reply-head span {
-  color: var(--text-muted);
-  font-size: 12px;
-}
-
-.reply-form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.reply-form textarea {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  font-family: inherit;
-  font-size: 14px;
-  resize: vertical;
-}
-
-.btn-primary {
-  align-self: flex-start;
-  background-color: var(--accent);
-  color: #ffffff;
-  border: none;
-  border-radius: 8px;
-  padding: 10px 18px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.btn-primary:hover {
-  background-color: var(--accent-dark);
-}
-
-/* Адаптивность */
-@media (max-width: 820px) {
-  #app {
-    flex-direction: column;
-  }
-
-  .sidebar {
-    width: 100%;
-    min-width: 0;
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
-}
+  <script src="./app.js"></script>
+</body>
+</html>
